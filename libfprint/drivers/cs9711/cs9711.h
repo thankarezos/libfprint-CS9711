@@ -50,11 +50,15 @@ struct _FpDeviceCs9711
 {
   FpImageDevice parent;
 
-  unsigned char image_buffer[CS9711_FRAME_SIZE];
-  gboolean      scan_running;
-  gboolean      scan_started;
-  gboolean      image_ready;
+  FpiSsm       *scan_ssm;
+  GCancellable *scan_cancellable;
+  gint          scan_pending;
+  GError       *scan_error;
+  gboolean      needs_reset;
+  gboolean      scan_resetting;
   gboolean      deactivating;
+
+  unsigned char image_buffer[CS9711_FRAME_SIZE];
 };
 
 G_DECLARE_FINAL_TYPE (FpDeviceCs9711, fpi_device_cs9711, FPI, DEVICE_CS9711, FpImageDevice)
