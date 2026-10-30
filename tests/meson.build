@@ -253,6 +253,7 @@ test_utils = static_library('fprint-test-utils',
     install: false)
 
 unit_tests = [
+    'fpi-print',
     'fpi-device',
     'fpi-ssm',
     'fpi-assembling',

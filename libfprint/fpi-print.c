@@ -202,7 +202,13 @@ fpi_print_add_from_image (FpPrint *print,
   else if (print->type == FPI_PRINT_SIGFM)
     {
       SigfmImgInfo * info = fp_image_get_sigfm_info (image);
-      g_ptr_array_add (print->prints, info);
+      if (!info)
+        {
+          g_set_error (error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA,
+                       "No SIGFM features found in image or not yet extracted!");
+          return FALSE;
+        }
+      g_ptr_array_add (print->prints, sigfm_copy_info (info));
     }
 
   g_clear_object (&print->image);
@@ -235,7 +241,7 @@ fpi_print_bz3_match (FpPrint *template, FpPrint *print, gint score_threshold, GE
   gint i;
 
   /* XXX: Use a different error type? */
-  if (template->type != FPI_PRINT_NBIS)
+  if (template->type != FPI_PRINT_NBIS || print->type != FPI_PRINT_NBIS)
     {
       *error = fpi_device_error_new_msg (FP_DEVICE_ERROR_NOT_SUPPORTED,
                                          "It is only possible to match NBIS type print data");
@@ -286,12 +292,17 @@ FpiMatchResult
 fpi_print_sigfm_match (FpPrint * template, FpPrint * print,
                        gint score_threshold, GError ** error)
 {
-  if (template->type != FPI_PRINT_SIGFM)
+  if (template->type != FPI_PRINT_SIGFM || print->type != FPI_PRINT_SIGFM)
     {
-      *error = fpi_device_error_new_msg (
-        FP_DEVICE_ERROR_NOT_SUPPORTED,
-        "Cannot call sigfm match with non-sigfm print data, type was %d",
-        template->type);
+      g_set_error (error, FP_DEVICE_ERROR, FP_DEVICE_ERROR_NOT_SUPPORTED,
+                   "Cannot match non-SIGFM print data (template type %d, probe type %d)",
+                   template->type, print->type);
+      return FPI_MATCH_ERROR;
+    }
+  if (print->prints->len != 1 || !print->prints->pdata[0])
+    {
+      g_set_error (error, FP_DEVICE_ERROR, FP_DEVICE_ERROR_DATA_INVALID,
+                   "SIGFM probe must contain exactly one valid sample");
       return FPI_MATCH_ERROR;
     }
   SigfmImgInfo * against = g_ptr_array_index (print->prints, 0);
